@@ -1,0 +1,84 @@
+# CableMirror for Mac
+
+Mirror your phone screen on your Mac with a cable, with sound, at the lowest
+delay a cable can give, for hours.
+
+- **iPhone / iPad:** built in. Native macOS wired capture, picture and sound,
+  up to 60 fps, auto-reconnect, Mac stays awake while mirroring.
+- **Android:** press the Android button. It uses scrcpy over USB, with sound
+  on Android 11 or newer, and you can also control the phone with mouse and
+  keyboard in that window.
+
+Honest note on delay: true zero delay is not possible on any screen, because
+the phone must send each frame and the Mac must draw it. A cable is the
+fastest way and feels near-instant, much faster than Wi-Fi mirroring.
+
+## Install (one time)
+
+1. Clone this repo, or download and unzip it.
+2. In Terminal, go into the folder and run:
+   `chmod +x Build-CableMirror.command && ./Build-CableMirror.command`
+   (A downloaded copy can also be double-clicked after the chmod step.)
+3. Wait for it to finish. It builds the app on your Mac, puts
+   **CableMirror** in your Applications folder, and opens it.
+
+You need Apple's free Command Line Tools for the build. If they are missing,
+the build file asks macOS to install them. Finish that, then double-click
+the build file again. Xcode also works and already includes them.
+
+## Use with iPhone
+
+1. Open CableMirror.
+2. Plug the iPhone into the Mac with a data cable (not a charge-only cable).
+3. Unlock the iPhone and tap **Trust** if it asks.
+4. Allow **Camera** and **Microphone** when macOS asks. macOS treats the
+   wired phone screen like a camera and its sound like a microphone.
+   CableMirror only uses the phone you plug in.
+5. Picture and sound start by themselves. The top bar shows the phone name,
+   picture size, fps, and how long the session has run.
+
+Controls: double-click or Full Screen button for full screen, volume slider
+and Mute for phone sound, Always on Top keeps the window above other apps,
+Rotate turns the picture if you turn the phone. Shortcuts: Control+Command+F
+full screen, Command+T always on top, Command+R rotate, Command+Shift+M mute.
+
+## Use with Android
+
+1. Install scrcpy once in Terminal:
+   `brew install scrcpy && brew install --cask android-platform-tools`
+2. On the phone, turn on **USB debugging** in Developer options.
+3. Plug in the cable, unlock the phone, tap **Allow** for this computer.
+4. Open CableMirror and press **Android**.
+
+## For long sessions (hours)
+
+- Keep the Mac plugged into power.
+- The cable charges the phone while mirroring, but a bright screen for hours
+  makes heat. Lower phone brightness and take the case off if it gets hot.
+- CableMirror stops the Mac from sleeping while mirroring, and reconnects by
+  itself if the cable is unplugged and plugged back in.
+- On iPhone, set Auto-Lock to Never if you do not want the phone screen to
+  turn off: Settings > Display & Brightness > Auto-Lock.
+
+## If something does not work
+
+- **Black picture:** unlock the phone, tap Trust, close QuickTime, OBS, or
+  other apps using the phone screen, then unplug and plug in again.
+- **No phone found:** try another cable or USB port. Some cables only charge.
+  Wait a few seconds after plugging in; macOS can be slow to show the phone.
+- **No sound:** check the volume slider and Mute button, check Mac sound
+  output, and allow Microphone for CableMirror in System Settings >
+  Privacy & Security > Microphone.
+- **Permission was denied:** turn on CableMirror in System Settings >
+  Privacy & Security > Camera and > Microphone, then quit and reopen it.
+- **Android stops:** unlock the phone before pressing Android, check USB
+  debugging, and tap Allow on the phone. Sound needs Android 11 or newer.
+
+## What is inside
+
+- `Sources/main.swift` - the whole app, plain Swift, no extra packages.
+- `Info.plist` - app name and the Camera/Microphone permission messages.
+- `icon.svg` - app icon. The build file turns it into the Mac app icon.
+- `Build-CableMirror.command` - one-click build and install.
+
+Nothing is recorded, nothing is uploaded, and no account is needed.

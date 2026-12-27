@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<key>CFBundleName</key>
+	<string>CableMirror</string>
+	<key>CFBundleDisplayName</key>
+	<string>CableMirror</string>
+	<key>CFBundleExecutable</key>
+	<string>CableMirror</string>
+	<key>CFBundleIdentifier</key>
+	<string>com.bishal.cablemirror</string>
+	<key>CFBundleVersion</key>
+	<string>1.0</string>
+	<key>CFBundleShortVersionString</key>
+	<string>1.0</string>
+	<key>CFBundlePackageType</key>
+	<string>APPL</string>
+	<key>CFBundleIconFile</key>
+	<string>AppIcon</string>
+	<key>LSMinimumSystemVersion</key>
+	<string>12.0</string>
+	<key>LSApplicationCategoryType</key>
+	<string>public.app-category.utilities</string>
+	<key>NSPrincipalClass</key>
+	<string>NSApplication</string>
+	<key>NSHighResolutionCapable</key>
+	<true/>
+	<key>NSSupportsAutomaticGraphicsSwitching</key>
+	<true/>
+	<key>NSCameraUsageDescription</key>
+	<string>CableMirror shows the screen of the iPhone or iPad you plug in with a cable. macOS treats that wired phone screen like a camera.</string>
+	<key>NSMicrophoneUsageDescription</key>
+	<string>CableMirror plays the sound from the iPhone or iPad you plug in with a cable. macOS treats that phone sound like a microphone.</string>
+</dict>
+</plist>
