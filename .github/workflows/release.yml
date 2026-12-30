@@ -1,0 +1,62 @@
+name: Release CableMirror
+
+on:
+  push:
+    tags:
+      - "v*"
+  workflow_dispatch:
+    inputs:
+      version:
+        description: "Release version, for example v1.0.0"
+        required: true
+        default: "v1.0.0"
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: macos-14
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Work out version
+        id: version
+        run: |
+          if [ "${{ github.event_name }}" = "workflow_dispatch" ]; then
+            TAG="${{ inputs.version }}"
+          else
+            TAG="${GITHUB_REF_NAME}"
+          fi
+          echo "tag=$TAG" >> "$GITHUB_OUTPUT"
+          echo "version=${TAG#v}" >> "$GITHUB_OUTPUT"
+
+      - name: Build universal app
+        env:
+          VERSION: ${{ steps.version.outputs.version }}
+        run: zsh scripts/build-app.sh
+
+      - name: Package DMG and ZIP
+        env:
+          VERSION: ${{ steps.version.outputs.version }}
+        run: zsh scripts/package-release.sh
+
+      - name: Publish GitHub release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ steps.version.outputs.tag }}
+          VERSION: ${{ steps.version.outputs.version }}
+        run: |
+          NOTES="Download CableMirror-$VERSION.dmg, open it, and drag CableMirror into Applications. No Terminal needed.
+
+          First launch: right-click CableMirror in Applications and choose Open, then Open again. CableMirror is free and not notarized by Apple, so macOS asks once. After that it opens normally.
+
+          Then plug in your iPhone with a cable, unlock it, tap Trust if it asks, and allow Camera and Microphone once. Picture and sound start by themselves.
+
+          Works on Apple silicon and Intel Macs, macOS 12 or newer."
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            gh release upload "$TAG" "dist/CableMirror-$VERSION.dmg" "dist/CableMirror-$VERSION.zip" --clobber
+          else
+            gh release create "$TAG" "dist/CableMirror-$VERSION.dmg" "dist/CableMirror-$VERSION.zip" \
+              --title "CableMirror $TAG" --notes "$NOTES" --target "$GITHUB_SHA"
+          fi
