@@ -1,0 +1,24 @@
+name: Build CableMirror
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: macos-14
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build universal app
+        run: zsh scripts/build-app.sh
+      - name: Package DMG and ZIP
+        run: zsh scripts/package-release.sh
+      - name: Upload app package
+        uses: actions/upload-artifact@v4
+        with:
+          name: CableMirror-macOS
+          path: |
+            dist/CableMirror-*.dmg
+            dist/CableMirror-*.zip
