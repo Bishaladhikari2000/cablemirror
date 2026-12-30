@@ -1,4 +1,4 @@
-// CableMirror - wired phone mirroring for macOS
+// WireMirror - wired phone mirroring for macOS
 // iPhone / iPad: native CoreMediaIO + AVFoundation USB capture (video + audio).
 // Android: launches scrcpy over USB when it is installed (video + audio, control).
 // Built for long sessions: no recording, no transcoding in this app, auto-reconnect,
@@ -82,7 +82,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
     private var rowButtons: [NSButton] = []
 
     private let session = AVCaptureSession()
-    private let sessionQueue = DispatchQueue(label: "com.bishal.cablemirror.session")
+    private let sessionQueue = DispatchQueue(label: "com.bishal.wiremirror.session")
     private var audioOutput: AVCaptureAudioPreviewOutput?
     private var currentDeviceID: String?
     private var currentDeviceName: String?
@@ -138,7 +138,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
             backing: .buffered,
             defer: false
         )
-        window.title = "CableMirror"
+        window.title = "WireMirror"
         window.titlebarAppearsTransparent = true
         window.isMovableByWindowBackground = false
         window.minSize = NSSize(width: 400, height: 620)
@@ -175,7 +175,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
         toolbarView.addSubview(fullScreenButton)
 
         topButton = makeButton(title: "On Top", action: #selector(toggleAlwaysOnTop))
-        topButton.toolTip = "Keep CableMirror above other windows"
+        topButton.toolTip = "Keep WireMirror above other windows"
         topButton.setButtonType(.toggle)
         topButton.state = UserDefaults.standard.bool(forKey: "alwaysOnTop") ? .on : .off
         toolbarView.addSubview(topButton)
@@ -264,7 +264,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
         let appItem = NSMenuItem()
         mainMenu.addItem(appItem)
         let appMenu = NSMenu()
-        appMenu.addItem(withTitle: "Quit CableMirror", action: #selector(NSApplication.terminate(_:)), keyEquivalent: "q")
+        appMenu.addItem(withTitle: "Quit WireMirror", action: #selector(NSApplication.terminate(_:)), keyEquivalent: "q")
         appItem.submenu = appMenu
 
         let viewItem = NSMenuItem()
@@ -316,16 +316,16 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
             || AVCaptureDevice.authorizationStatus(for: .video) == .restricted {
             statusLabel.stringValue = "Camera permission is off"
             previewView.placeholder.stringValue = """
-            CableMirror needs Camera permission
+            WireMirror needs Camera permission
 
             macOS treats the wired iPhone screen
-            like a camera. Turn on CableMirror in:
+            like a camera. Turn on WireMirror in:
 
             System Settings > Privacy & Security
             > Camera, and also > Microphone
             for the phone sound.
 
-            Then quit and open CableMirror again.
+            Then quit and open WireMirror again.
             """
             previewView.placeholder.isHidden = false
             if !didShowPermissionAlert {
@@ -348,7 +348,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
     private func showPermissionAlert() {
         let alert = NSAlert()
         alert.messageText = "Allow Camera and Microphone"
-        alert.informativeText = "macOS treats the wired iPhone screen like a camera, and its sound like a microphone. CableMirror only uses the phone you plug in with a cable."
+        alert.informativeText = "macOS treats the wired iPhone screen like a camera, and its sound like a microphone. WireMirror only uses the phone you plug in with a cable."
         alert.addButton(withTitle: "Open Privacy Settings")
         alert.addButton(withTitle: "Later")
         if alert.runModal() == .alertFirstButtonReturn {
@@ -764,7 +764,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
             let alert = NSAlert()
             alert.messageText = "Android mirroring needs scrcpy"
             alert.informativeText = """
-            CableMirror found no scrcpy on this Mac.
+            WireMirror found no scrcpy on this Mac.
 
             Install it once in Terminal:
             brew install scrcpy
@@ -781,7 +781,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
             return
         }
 
-        let logURL = URL(fileURLWithPath: NSTemporaryDirectory()).appendingPathComponent("cablemirror-scrcpy.log")
+        let logURL = URL(fileURLWithPath: NSTemporaryDirectory()).appendingPathComponent("wiremirror-scrcpy.log")
         FileManager.default.createFile(atPath: logURL.path, contents: nil)
         androidLogURL = logURL
 
@@ -792,7 +792,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
             "--max-fps=60",
             "--video-bit-rate=16M",
             "--audio-bit-rate=128K",
-            "--window-title=CableMirror Android"
+            "--window-title=WireMirror Android"
         ]
         if UserDefaults.standard.bool(forKey: "alwaysOnTop") {
             arguments.append("--always-on-top")
@@ -878,7 +878,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
         if activityToken == nil {
             activityToken = ProcessInfo.processInfo.beginActivity(
                 options: [.userInitiated, .latencyCritical],
-                reason: "CableMirror is mirroring a phone"
+                reason: "WireMirror is mirroring a phone"
             )
         }
         if displayAssertionID == 0 {
@@ -886,7 +886,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
             let result = IOPMAssertionCreateWithName(
                 kIOPMAssertionTypePreventUserIdleDisplaySleep as CFString,
                 IOPMAssertionLevel(255),
-                "CableMirror phone mirroring" as CFString,
+                "WireMirror phone mirroring" as CFString,
                 &assertionID
             )
             if result == kIOReturnSuccess {
@@ -898,7 +898,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
             let result = IOPMAssertionCreateWithName(
                 kIOPMAssertionTypePreventUserIdleSystemSleep as CFString,
                 IOPMAssertionLevel(255),
-                "CableMirror phone mirroring" as CFString,
+                "WireMirror phone mirroring" as CFString,
                 &assertionID
             )
             if result == kIOReturnSuccess {

@@ -2,4 +2,3 @@ build/
 *.app/
 .DS_Store
 dist/
-icon.png

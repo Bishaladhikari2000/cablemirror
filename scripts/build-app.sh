@@ -1,14 +1,14 @@
 #!/bin/zsh
-# Build CableMirror.app (universal: Apple silicon + Intel) into dist/.
+# Build WireMirror.app (universal: Apple silicon + Intel) into dist/.
 # Used by GitHub Actions so users can download a ready app from Releases
 # and never need Terminal. Also works locally on any Mac with Xcode tools.
 set -euo pipefail
 
 cd "$(dirname "$0")/.."
-APP_NAME="CableMirror"
+APP_NAME="WireMirror"
 DIST_DIR="$(pwd)/dist"
 APP_DIR="$DIST_DIR/$APP_NAME.app"
-VERSION="${VERSION:-1.0.0}"
+VERSION="${VERSION:-1.1.0}"
 
 echo "Building $APP_NAME $VERSION..."
 rm -rf "$DIST_DIR"

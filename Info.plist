@@ -3,17 +3,17 @@
 <plist version="1.0">
 <dict>
 	<key>CFBundleName</key>
-	<string>CableMirror</string>
+	<string>WireMirror</string>
 	<key>CFBundleDisplayName</key>
-	<string>CableMirror</string>
+	<string>WireMirror</string>
 	<key>CFBundleExecutable</key>
-	<string>CableMirror</string>
+	<string>WireMirror</string>
 	<key>CFBundleIdentifier</key>
-	<string>com.bishal.cablemirror</string>
+	<string>com.bishal.wiremirror</string>
 	<key>CFBundleVersion</key>
-	<string>1.0.0</string>
+	<string>1.1.0</string>
 	<key>CFBundleShortVersionString</key>
-	<string>1.0.0</string>
+	<string>1.1.0</string>
 	<key>CFBundlePackageType</key>
 	<string>APPL</string>
 	<key>CFBundleIconFile</key>
@@ -29,8 +29,8 @@
 	<key>NSSupportsAutomaticGraphicsSwitching</key>
 	<true/>
 	<key>NSCameraUsageDescription</key>
-	<string>CableMirror shows the screen of the iPhone or iPad you plug in with a cable. macOS treats that wired phone screen like a camera.</string>
+	<string>WireMirror shows the screen of the iPhone or iPad you plug in with a cable. macOS treats that wired phone screen like a camera.</string>
 	<key>NSMicrophoneUsageDescription</key>
-	<string>CableMirror plays the sound from the iPhone or iPad you plug in with a cable. macOS treats that phone sound like a microphone.</string>
+	<string>WireMirror plays the sound from the iPhone or iPad you plug in with a cable. macOS treats that phone sound like a microphone.</string>
 </dict>
 </plist>

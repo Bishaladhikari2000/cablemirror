@@ -1,4 +1,6 @@
-# CableMirror for Mac
+# WireMirror for Mac
+
+WireMirror, formerly CableMirror.
 
 Mirror your phone screen on your Mac with a cable, with sound, at the lowest
 delay a cable can give, for hours.
@@ -16,10 +18,10 @@ fastest way and feels near-instant, much faster than Wi-Fi mirroring.
 ## Download (no Terminal)
 
 1. Go to the [Releases page](https://github.com/Bishaladhikari2000/cablemirror/releases)
-   and download **CableMirror-1.0.0.dmg** from the latest release.
-2. Open the DMG and drag **CableMirror** into **Applications**.
-3. First launch only: right-click **CableMirror** in Applications and choose
-   **Open**, then **Open** again. CableMirror is free and not notarized by
+   and download **WireMirror-1.1.0.dmg** from the latest release.
+2. Open the DMG and drag **WireMirror** into **Applications**.
+3. First launch only: right-click **WireMirror** in Applications and choose
+   **Open**, then **Open** again. WireMirror is free and not notarized by
    Apple (that needs a paid Apple Developer account), so macOS asks once.
    After that it opens normally, like any other app.
 
@@ -29,9 +31,9 @@ Works on Apple silicon and Intel Macs, macOS 12 or newer.
 
 1. Clone this repo, or download and unzip it.
 2. In Terminal, go into the folder and run:
-   `chmod +x Build-CableMirror.command && ./Build-CableMirror.command`
+   `chmod +x Build-WireMirror.command && ./Build-WireMirror.command`
 3. Wait for it to finish. It builds the app on your Mac, puts
-   **CableMirror** in your Applications folder, and opens it.
+   **WireMirror** in your Applications folder, and opens it.
 
 You need Apple's free Command Line Tools for the build. If they are missing,
 the build file asks macOS to install them. Finish that, then double-click
@@ -43,12 +45,12 @@ the DMG and ZIP to the Releases page.
 
 ## Use with iPhone
 
-1. Open CableMirror.
+1. Open WireMirror.
 2. Plug the iPhone into the Mac with a data cable (not a charge-only cable).
 3. Unlock the iPhone and tap **Trust** if it asks.
 4. Allow **Camera** and **Microphone** when macOS asks. macOS treats the
    wired phone screen like a camera and its sound like a microphone.
-   CableMirror only uses the phone you plug in.
+   WireMirror only uses the phone you plug in.
 5. Picture and sound start by themselves. The top bar shows the phone name,
    picture size, fps, and how long the session has run.
 
@@ -63,14 +65,14 @@ full screen, Command+T always on top, Command+R rotate, Command+Shift+M mute.
    `brew install scrcpy && brew install --cask android-platform-tools`
 2. On the phone, turn on **USB debugging** in Developer options.
 3. Plug in the cable, unlock the phone, tap **Allow** for this computer.
-4. Open CableMirror and press **Android**.
+4. Open WireMirror and press **Android**.
 
 ## For long sessions (hours)
 
 - Keep the Mac plugged into power.
 - The cable charges the phone while mirroring, but a bright screen for hours
   makes heat. Lower phone brightness and take the case off if it gets hot.
-- CableMirror stops the Mac from sleeping while mirroring, and reconnects by
+- WireMirror stops the Mac from sleeping while mirroring, and reconnects by
   itself if the cable is unplugged and plugged back in.
 - On iPhone, set Auto-Lock to Never if you do not want the phone screen to
   turn off: Settings > Display & Brightness > Auto-Lock.
@@ -82,9 +84,9 @@ full screen, Command+T always on top, Command+R rotate, Command+Shift+M mute.
 - **No phone found:** try another cable or USB port. Some cables only charge.
   Wait a few seconds after plugging in; macOS can be slow to show the phone.
 - **No sound:** check the volume slider and Mute button, check Mac sound
-  output, and allow Microphone for CableMirror in System Settings >
+  output, and allow Microphone for WireMirror in System Settings >
   Privacy & Security > Microphone.
-- **Permission was denied:** turn on CableMirror in System Settings >
+- **Permission was denied:** turn on WireMirror in System Settings >
   Privacy & Security > Camera and > Microphone, then quit and reopen it.
 - **Android stops:** unlock the phone before pressing Android, check USB
   debugging, and tap Allow on the phone. Sound needs Android 11 or newer.
@@ -94,7 +96,7 @@ full screen, Command+T always on top, Command+R rotate, Command+Shift+M mute.
 - `Sources/main.swift` - the whole app, plain Swift, no extra packages.
 - `Info.plist` - app name and the Camera/Microphone permission messages.
 - `icon.svg` - app icon. The build file turns it into the Mac app icon.
-- `Build-CableMirror.command` - one-click build and install from source.
+- `Build-WireMirror.command` - one-click build and install from source.
 - `scripts/build-app.sh` and `scripts/package-release.sh` - build the universal app and DMG used by GitHub Actions releases.
 
 Nothing is recorded, nothing is uploaded, and no account is needed.

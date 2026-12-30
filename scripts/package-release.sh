@@ -1,10 +1,10 @@
 #!/bin/zsh
-# Package dist/CableMirror.app as a drag-to-Applications DMG plus a ZIP.
+# Package dist/WireMirror.app as a drag-to-Applications DMG plus a ZIP.
 set -euo pipefail
 
 cd "$(dirname "$0")/.."
-APP_NAME="CableMirror"
-VERSION="${VERSION:-1.0.0}"
+APP_NAME="WireMirror"
+VERSION="${VERSION:-1.1.0}"
 DIST_DIR="$(pwd)/dist"
 APP_DIR="$DIST_DIR/$APP_NAME.app"
 DMG_PATH="$DIST_DIR/$APP_NAME-$VERSION.dmg"
