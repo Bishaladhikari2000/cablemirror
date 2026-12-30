@@ -1,4 +1,4 @@
-name: Release CableMirror
+name: Release WireMirror
 
 on:
   push:
@@ -7,9 +7,9 @@ on:
   workflow_dispatch:
     inputs:
       version:
-        description: "Release version, for example v1.0.0"
+        description: "Release version, for example v1.1.0"
         required: true
-        default: "v1.0.0"
+        default: "v1.1.0"
 
 permissions:
   contents: write
@@ -47,16 +47,16 @@ jobs:
           TAG: ${{ steps.version.outputs.tag }}
           VERSION: ${{ steps.version.outputs.version }}
         run: |
-          NOTES="Download CableMirror-$VERSION.dmg, open it, and drag CableMirror into Applications. No Terminal needed.
+          NOTES="Download WireMirror-$VERSION.dmg, open it, and drag WireMirror into Applications. No Terminal needed.
 
-          First launch: right-click CableMirror in Applications and choose Open, then Open again. CableMirror is free and not notarized by Apple, so macOS asks once. After that it opens normally.
+          First launch: right-click WireMirror in Applications and choose Open, then Open again. WireMirror is free and not notarized by Apple, so macOS asks once. After that it opens normally.
 
           Then plug in your iPhone with a cable, unlock it, tap Trust if it asks, and allow Camera and Microphone once. Picture and sound start by themselves.
 
           Works on Apple silicon and Intel Macs, macOS 12 or newer."
           if gh release view "$TAG" >/dev/null 2>&1; then
-            gh release upload "$TAG" "dist/CableMirror-$VERSION.dmg" "dist/CableMirror-$VERSION.zip" --clobber
+            gh release upload "$TAG" "dist/WireMirror-$VERSION.dmg" "dist/WireMirror-$VERSION.zip" --clobber
           else
-            gh release create "$TAG" "dist/CableMirror-$VERSION.dmg" "dist/CableMirror-$VERSION.zip" \
-              --title "CableMirror $TAG" --notes "$NOTES" --target "$GITHUB_SHA"
+            gh release create "$TAG" "dist/WireMirror-$VERSION.dmg" "dist/WireMirror-$VERSION.zip" \
+              --title "WireMirror $TAG" --notes "$NOTES" --target "$GITHUB_SHA"
           fi
