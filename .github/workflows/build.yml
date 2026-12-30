@@ -1,4 +1,4 @@
-name: Build CableMirror
+name: Build WireMirror
 
 on:
   push:
@@ -18,7 +18,7 @@ jobs:
       - name: Upload app package
         uses: actions/upload-artifact@v4
         with:
-          name: CableMirror-macOS
+          name: WireMirror-macOS
           path: |
-            dist/CableMirror-*.dmg
-            dist/CableMirror-*.zip
+            dist/WireMirror-*.dmg
+            dist/WireMirror-*.zip
