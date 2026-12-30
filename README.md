@@ -10,6 +10,15 @@ delay a cable can give, for hours.
 - **Android:** press the Android button. It uses scrcpy over USB, with sound
   on Android 11 or newer, and you can also control the phone with mouse and
   keyboard in that window.
+- **Info button and info line:** device name, picture size, fps, portrait or
+  landscape, resolution setting, sound state and session time, always visible,
+  with full details and tips behind the Info button (Command-I).
+- **Resolution button:** Auto Best, 2160p, 1440p, 1080p, 720p or 540p.
+  Lower uses less Mac power and can feel faster. It applies to iPhone at once
+  and to Android on its next start.
+- **Portrait and landscape detection:** turn the phone sideways and WireMirror
+  detects it, shows Landscape, and turns its window wide. Turn back and the
+  window goes tall again. The Rotate button still turns the picture by hand.
 
 Honest note on delay: true zero delay is not possible on any screen, because
 the phone must send each frame and the Mac must draw it. A cable is the
@@ -18,7 +27,7 @@ fastest way and feels near-instant, much faster than Wi-Fi mirroring.
 ## Download (no Terminal)
 
 1. Go to the [Releases page](https://github.com/Bishaladhikari2000/cablemirror/releases)
-   and download **WireMirror-1.1.0.dmg** from the latest release.
+   and download **WireMirror-1.2.0.dmg** from the latest release.
 2. Open the DMG and drag **WireMirror** into **Applications**.
 3. First launch only: right-click **WireMirror** in Applications and choose
    **Open**, then **Open** again. WireMirror is free and not notarized by

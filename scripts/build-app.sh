@@ -8,7 +8,7 @@ cd "$(dirname "$0")/.."
 APP_NAME="WireMirror"
 DIST_DIR="$(pwd)/dist"
 APP_DIR="$DIST_DIR/$APP_NAME.app"
-VERSION="${VERSION:-1.1.0}"
+VERSION="${VERSION:-1.2.0}"
 
 echo "Building $APP_NAME $VERSION..."
 rm -rf "$DIST_DIR"

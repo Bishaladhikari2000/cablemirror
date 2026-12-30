@@ -69,7 +69,7 @@ final class PreviewView: NSView {
 
 // MARK: - App
 
-final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
+final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, AVCaptureVideoDataOutputSampleBufferDelegate {
     private var window: NSWindow!
     private var toolbarView: NSView!
     private var previewView: PreviewView!
@@ -79,6 +79,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
     private var muteButton: NSButton!
     private var topButton: NSButton!
     private var androidButton: NSButton!
+    private var resolutionPopup: NSPopUpButton!
+    private var infoLabel: NSTextField!
     private var rowButtons: [NSButton] = []
 
     private let session = AVCaptureSession()
@@ -93,6 +95,24 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
     private var pollCount = 0
     private var lastDeviceSignature = ""
     private var didShowPermissionAlert = false
+    private var currentFormatText = ""
+    private var currentVideoWidth: Int32 = 0
+    private var currentVideoHeight: Int32 = 0
+    private var isLandscape = false
+    private let videoDataQueue = DispatchQueue(label: "com.bishal.wiremirror.videodata")
+
+    /// Long-edge pixel cap chosen with the Resolution button. 0 means Auto Best.
+    private var resolutionCap: Int {
+        get { UserDefaults.standard.integer(forKey: "resolutionCap") }
+        set { UserDefaults.standard.set(newValue, forKey: "resolutionCap") }
+    }
+    private var resolutionCapText: String {
+        resolutionCap == 0 ? "Auto Best" : "\(resolutionCap)p"
+    }
+    private var orientationText: String {
+        guard currentVideoWidth > 0, currentVideoHeight > 0 else { return "Orientation: waiting" }
+        return isLandscape ? "Landscape" : "Portrait"
+    }
 
     private var androidProcess: Process?
     private var androidLogURL: URL?
@@ -131,7 +151,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
     // MARK: Window and controls
 
     private func buildWindow() {
-        let contentRect = NSRect(x: 0, y: 0, width: 460, height: 900)
+        let contentRect = NSRect(x: 0, y: 0, width: 560, height: 920)
         window = NSWindow(
             contentRect: contentRect,
             styleMask: [.titled, .closable, .miniaturizable, .resizable, .fullSizeContentView],
@@ -141,7 +161,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
         window.title = "WireMirror"
         window.titlebarAppearsTransparent = true
         window.isMovableByWindowBackground = false
-        window.minSize = NSSize(width: 400, height: 620)
+        window.minSize = NSSize(width: 540, height: 560)
         window.collectionBehavior = [.fullScreenPrimary]
         window.tabbingMode = .disallowed
         window.delegate = self
@@ -182,7 +202,23 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
         applyAlwaysOnTop()
 
         let rotateButton = makeButton(title: "Rotate", action: #selector(rotatePreview))
+        rotateButton.toolTip = "Rotate the picture by hand. Portrait and landscape are also detected automatically."
         toolbarView.addSubview(rotateButton)
+
+        resolutionPopup = NSPopUpButton(frame: .zero, pullsDown: false)
+        resolutionPopup.controlSize = .small
+        resolutionPopup.font = NSFont.systemFont(ofSize: 12)
+        resolutionPopup.toolTip = "Resolution: Auto Best is sharpest. Lower uses less Mac power and can feel faster."
+        resolutionPopup.target = self
+        resolutionPopup.action = #selector(resolutionChanged)
+        for (title, cap) in [("Auto Best", 0), ("2160p", 2160), ("1440p", 1440), ("1080p", 1080), ("720p", 720), ("540p", 540)] {
+            resolutionPopup.addItem(withTitle: title)
+            resolutionPopup.lastItem?.representedObject = cap
+        }
+        if let index = [0, 2160, 1440, 1080, 720, 540].firstIndex(of: resolutionCap) {
+            resolutionPopup.selectItem(at: index)
+        }
+        toolbarView.addSubview(resolutionPopup)
 
         androidButton = makeButton(title: "Android", action: #selector(toggleAndroid))
         toolbarView.addSubview(androidButton)
@@ -190,10 +226,21 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
         muteButton = makeButton(title: isMuted ? "Unmute" : "Mute", action: #selector(toggleMute))
         toolbarView.addSubview(muteButton)
 
+        let infoButton = makeButton(title: "Info", action: #selector(showInfo))
+        infoButton.toolTip = "Device, resolution, orientation, session and help"
+        toolbarView.addSubview(infoButton)
+
         volumeSlider = NSSlider(value: Double(savedVolume()), minValue: 0, maxValue: 1, target: self, action: #selector(volumeChanged))
         volumeSlider.controlSize = .small
+        volumeSlider.toolTip = "Phone sound volume"
         toolbarView.addSubview(volumeSlider)
-        rowButtons = [fullScreenButton, topButton, rotateButton, androidButton, muteButton]
+        rowButtons = [fullScreenButton, topButton, rotateButton, androidButton, muteButton, infoButton]
+
+        infoLabel = NSTextField(labelWithString: "Plug in a phone to see its details here")
+        infoLabel.font = NSFont.systemFont(ofSize: 11.5)
+        infoLabel.textColor = NSColor(calibratedWhite: 0.78, alpha: 1)
+        infoLabel.lineBreakMode = .byTruncatingTail
+        toolbarView.addSubview(infoLabel)
 
         previewView = PreviewView(frame: .zero)
         previewView.placeholder.stringValue = """
@@ -233,25 +280,30 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
     private func layoutContent() {
         guard let content = window.contentView else { return }
         let bounds = content.bounds
-        let toolbarHeight: CGFloat = 86
+        let toolbarHeight: CGFloat = 122
         toolbarView.frame = NSRect(x: 0, y: bounds.height - toolbarHeight, width: bounds.width, height: toolbarHeight)
         previewView.frame = NSRect(x: 0, y: 0, width: bounds.width, height: bounds.height - toolbarHeight)
 
         let margin: CGFloat = 12
-        statusLabel.frame = NSRect(x: margin, y: 52, width: bounds.width - 190, height: 22)
-        devicePopup.frame = NSRect(x: bounds.width - 172, y: 50, width: 160, height: 24)
+        statusLabel.frame = NSRect(x: margin, y: 88, width: bounds.width - 190, height: 22)
+        devicePopup.frame = NSRect(x: bounds.width - 172, y: 86, width: 160, height: 24)
+        infoLabel.frame = NSRect(x: margin, y: 56, width: bounds.width - 130, height: 20)
+        volumeSlider.frame = NSRect(x: bounds.width - margin - 92, y: 57, width: 92, height: 20)
 
         // Second row: buttons left, volume right.
         var x = margin
         let rowY: CGFloat = 14
         let buttonHeight: CGFloat = 24
         for button in rowButtons {
-            let width = max(58, button.fittingSize.width + 10)
+            let width = max(52, button.fittingSize.width + 10)
             button.frame = NSRect(x: x, y: rowY, width: width, height: buttonHeight)
             x += width + 6
+            if button === rowButtons[2] {
+                // Resolution control sits after Rotate.
+                resolutionPopup.frame = NSRect(x: x, y: rowY, width: 104, height: buttonHeight)
+                x += 104 + 6
+            }
         }
-        let sliderWidth: CGFloat = 82
-        volumeSlider.frame = NSRect(x: bounds.width - margin - sliderWidth, y: rowY + 2, width: sliderWidth, height: 20)
     }
 
     func windowDidResize(_ notification: Notification) {
@@ -279,6 +331,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
         let rotate = NSMenuItem(title: "Rotate Preview", action: #selector(rotatePreview), keyEquivalent: "r")
         rotate.keyEquivalentModifierMask = [.command]
         viewMenu.addItem(rotate)
+        let info = NSMenuItem(title: "Info", action: #selector(showInfo), keyEquivalent: "i")
+        info.keyEquivalentModifierMask = [.command]
+        viewMenu.addItem(info)
         let mute = NSMenuItem(title: "Mute / Unmute", action: #selector(toggleMute), keyEquivalent: "m")
         mute.keyEquivalentModifierMask = [.command, .shift]
         viewMenu.addItem(mute)
@@ -571,6 +626,15 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
                     failure = "macOS would not add this phone as an input."
                 }
 
+                // Watch frame size only, so portrait and landscape are
+                // detected automatically when the phone turns.
+                let videoData = AVCaptureVideoDataOutput()
+                videoData.alwaysDiscardsLateVideoFrames = true
+                videoData.setSampleBufferDelegate(self, queue: self.videoDataQueue)
+                if self.session.canAddOutput(videoData) {
+                    self.session.addOutput(videoData)
+                }
+
                 let audio = AVCaptureAudioPreviewOutput()
                 audio.volume = volume
                 if self.session.canAddOutput(audio) {
@@ -602,6 +666,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
                     self.mirrorStartDate = Date()
                 }
                 self.previewView.placeholder.isHidden = true
+                self.currentFormatText = formatText
+                self.refreshInfoLabel()
                 self.applyRotation()
                 self.updateKeepAwake()
                 self.statusLabel.stringValue = "● \(deviceName)\(formatText.isEmpty ? "" : "  •  \(formatText)")"
@@ -609,18 +675,34 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
         }
     }
 
-    /// Pick the sharpest format, capped at 60 fps for stable low-latency playback.
+    /// Pick the sharpest format at or under the Resolution button cap
+    /// (Auto Best means no cap), capped at 60 fps for stable playback.
     private func configureBestFormat(for device: AVCaptureDevice) -> String {
+        let cap = resolutionCap
         var best: AVCaptureDevice.Format?
         var bestScore = -1.0
         var bestWidth: Int32 = 0
         var bestHeight: Int32 = 0
         var bestFPS = 0.0
+        var smallest: AVCaptureDevice.Format?
+        var smallestPixels = Double.greatestFiniteMagnitude
+        var smallestWidth: Int32 = 0
+        var smallestHeight: Int32 = 0
+        var smallestFPS = 0.0
 
         for format in device.formats {
             let dimensions = CMVideoFormatDescriptionGetDimensions(format.formatDescription)
             let pixels = Double(dimensions.width) * Double(dimensions.height)
             let fps = format.videoSupportedFrameRateRanges.map { $0.maxFrameRate }.max() ?? 0
+            if pixels < smallestPixels {
+                smallestPixels = pixels
+                smallest = format
+                smallestWidth = dimensions.width
+                smallestHeight = dimensions.height
+                smallestFPS = fps
+            }
+            let longEdge = max(dimensions.width, dimensions.height)
+            if cap > 0, longEdge > Int32(cap) { continue }
             let score = pixels + min(fps, 60) * 1000
             if score > bestScore {
                 bestScore = score
@@ -629,6 +711,13 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
                 bestHeight = dimensions.height
                 bestFPS = fps
             }
+        }
+        // Phone offers nothing at or under the cap: use its smallest format.
+        if best == nil, let smallest = smallest {
+            best = smallest
+            bestWidth = smallestWidth
+            bestHeight = smallestHeight
+            bestFPS = smallestFPS
         }
 
         guard let format = best else { return "" }
@@ -648,6 +737,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
         }
 
         if bestWidth > 0, bestHeight > 0 {
+            DispatchQueue.main.async { [weak self] in
+                self?.updateOrientation(width: bestWidth, height: bestHeight, resizeWindow: false)
+            }
             let fpsText = bestFPS >= 59 ? "60 fps" : "\(Int(bestFPS.rounded())) fps"
             return "\(bestWidth)×\(bestHeight)  •  \(fpsText)"
         }
@@ -658,6 +750,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
         sessionRunning = false
         currentDeviceID = nil
         currentDeviceName = nil
+        currentFormatText = ""
+        currentVideoWidth = 0
+        currentVideoHeight = 0
+        isLandscape = false
+        refreshInfoLabel()
         if androidProcess == nil {
             mirrorStartDate = nil
         }
@@ -670,7 +767,31 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
         updateKeepAwake()
     }
 
+    private func sessionElapsedText() -> String {
+        guard let start = mirrorStartDate else { return "00:00:00" }
+        let seconds = Int(Date().timeIntervalSince(start))
+        return String(format: "%02d:%02d:%02d", seconds / 3600, (seconds / 60) % 60, seconds % 60)
+    }
+
+    private func refreshInfoLabel() {
+        guard infoLabel != nil else { return }
+        if sessionRunning, let name = currentDeviceName {
+            var parts = [name]
+            if !currentFormatText.isEmpty { parts.append(currentFormatText) }
+            parts.append(orientationText)
+            parts.append("Resolution \(resolutionCapText)")
+            parts.append(isMuted ? "Sound muted" : "Sound on")
+            parts.append("⏱ \(sessionElapsedText())")
+            infoLabel.stringValue = parts.joined(separator: "  •  ")
+        } else if androidProcess != nil {
+            infoLabel.stringValue = "Android by USB  •  Resolution \(resolutionCapText)  •  ⏱ \(sessionElapsedText())"
+        } else {
+            infoLabel.stringValue = "Plug in a phone to see its details here  •  Resolution \(resolutionCapText)"
+        }
+    }
+
     private func updateStatusElapsed() {
+        refreshInfoLabel()
         guard sessionRunning, let name = currentDeviceName else { return }
         if let start = mirrorStartDate {
             let seconds = Int(Date().timeIntervalSince(start))
@@ -697,6 +818,101 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
 
     private func applyAlwaysOnTop() {
         window.level = UserDefaults.standard.bool(forKey: "alwaysOnTop") ? .floating : .normal
+    }
+
+    @objc private func resolutionChanged() {
+        guard let cap = resolutionPopup.selectedItem?.representedObject as? Int else { return }
+        resolutionCap = cap
+        refreshInfoLabel()
+        // Restart the iPhone session so the new resolution applies now.
+        // Android picks it up next time the Android button starts scrcpy.
+        if sessionRunning {
+            sessionRunning = false
+            currentDeviceID = nil
+            poll()
+        }
+    }
+
+    @objc private func showInfo() {
+        let version = Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? ""
+        let deviceLine: String
+        if sessionRunning, let name = currentDeviceName {
+            deviceLine = "\(name) by USB cable"
+        } else if androidProcess != nil {
+            deviceLine = "Android by USB cable (scrcpy window)"
+        } else {
+            deviceLine = "No phone connected yet"
+        }
+        let alert = NSAlert()
+        alert.messageText = "WireMirror for Mac \(version)"
+        alert.informativeText = """
+        Device: \(deviceLine)
+        Picture: \(currentFormatText.isEmpty ? "waiting for phone" : currentFormatText)
+        Orientation: \(orientationText) (detected automatically, window turns with the phone)
+        Resolution setting: \(resolutionCapText)
+        Sound: \(isMuted ? "muted" : "on, volume \(Int(savedVolume() * 100))%")
+        Session time: \(sessionElapsedText())
+        Always on top: \(UserDefaults.standard.bool(forKey: "alwaysOnTop") ? "yes" : "no")
+
+        Tips
+        • Double-click the picture for full screen
+        • Turn the phone sideways for landscape video and games
+        • Lower resolution uses less Mac power and can feel faster
+        • Rotate button turns the picture by hand if you ever need it
+        • Nothing is recorded or uploaded. The cable is the connection.
+        """
+        alert.addButton(withTitle: "OK")
+        alert.runModal()
+    }
+
+    // MARK: Orientation detection
+
+    func captureOutput(_ output: AVCaptureOutput, didOutput sampleBuffer: CMSampleBuffer, from connection: AVCaptureConnection) {
+        guard let pixelBuffer = CMSampleBufferGetImageBuffer(sampleBuffer) else { return }
+        let width = Int32(CVPixelBufferGetWidth(pixelBuffer))
+        let height = Int32(CVPixelBufferGetHeight(pixelBuffer))
+        guard width > 0, height > 0 else { return }
+        DispatchQueue.main.async { [weak self] in
+            self?.updateOrientation(width: width, height: height, resizeWindow: true)
+        }
+    }
+
+    private func updateOrientation(width: Int32, height: Int32, resizeWindow: Bool) {
+        let landscape = width > height
+        let changed = landscape != isLandscape || currentVideoWidth == 0
+        currentVideoWidth = width
+        currentVideoHeight = height
+        isLandscape = landscape
+        if changed {
+            refreshInfoLabel()
+            if resizeWindow, sessionRunning {
+                fitWindowToOrientation()
+            }
+        }
+    }
+
+    /// Turn the window wide for landscape and tall for portrait,
+    /// keeping its centre where it is. Full screen is left alone.
+    private func fitWindowToOrientation() {
+        guard !window.styleMask.contains(.fullScreen) else { return }
+        let screen = window.screen ?? NSScreen.main
+        let visible = screen?.visibleFrame ?? NSRect(x: 0, y: 0, width: 1440, height: 900)
+        let toolbarHeight: CGFloat = 122
+        var size: NSSize
+        if isLandscape {
+            let width = min(visible.width - 40, 1020)
+            size = NSSize(width: width, height: width * 9 / 16 + toolbarHeight)
+        } else {
+            let height = min(visible.height - 40, 920)
+            size = NSSize(width: 560, height: height)
+        }
+        let centre = NSPoint(x: window.frame.midX, y: window.frame.midY)
+        var frame = NSRect(x: centre.x - size.width / 2, y: centre.y - size.height / 2,
+                           width: size.width, height: size.height)
+        frame.origin.x = max(visible.minX, min(frame.origin.x, visible.maxX - frame.width))
+        frame.origin.y = max(visible.minY, min(frame.origin.y, visible.maxY - frame.height))
+        window.setFrame(frame, display: true, animate: true)
+        layoutContent()
     }
 
     @objc private func rotatePreview() {
@@ -741,6 +957,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
         isMuted.toggle()
         muteButton.title = isMuted ? "Unmute" : "Mute"
         audioOutput?.volume = isMuted ? 0 : savedVolume()
+        refreshInfoLabel()
         layoutContent()
     }
 
@@ -797,6 +1014,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
         if UserDefaults.standard.bool(forKey: "alwaysOnTop") {
             arguments.append("--always-on-top")
         }
+        if resolutionCap > 0 {
+            arguments.append("--max-size=\(resolutionCap)")
+        }
         process.arguments = arguments
 
         var environment = ProcessInfo.processInfo.environment
@@ -833,6 +1053,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
             layoutContent()
             if mirrorStartDate == nil { mirrorStartDate = Date() }
             statusLabel.stringValue = "Android mirroring starting..."
+            refreshInfoLabel()
             updateKeepAwake()
         } catch {
             let alert = NSAlert()
