@@ -13,18 +13,33 @@ Honest note on delay: true zero delay is not possible on any screen, because
 the phone must send each frame and the Mac must draw it. A cable is the
 fastest way and feels near-instant, much faster than Wi-Fi mirroring.
 
-## Install (one time)
+## Download (no Terminal)
+
+1. Go to the [Releases page](https://github.com/Bishaladhikari2000/cablemirror/releases)
+   and download **CableMirror-1.0.0.dmg** from the latest release.
+2. Open the DMG and drag **CableMirror** into **Applications**.
+3. First launch only: right-click **CableMirror** in Applications and choose
+   **Open**, then **Open** again. CableMirror is free and not notarized by
+   Apple (that needs a paid Apple Developer account), so macOS asks once.
+   After that it opens normally, like any other app.
+
+Works on Apple silicon and Intel Macs, macOS 12 or newer.
+
+## Build from source (developers)
 
 1. Clone this repo, or download and unzip it.
 2. In Terminal, go into the folder and run:
    `chmod +x Build-CableMirror.command && ./Build-CableMirror.command`
-   (A downloaded copy can also be double-clicked after the chmod step.)
 3. Wait for it to finish. It builds the app on your Mac, puts
    **CableMirror** in your Applications folder, and opens it.
 
 You need Apple's free Command Line Tools for the build. If they are missing,
 the build file asks macOS to install them. Finish that, then double-click
 the build file again. Xcode also works and already includes them.
+
+Releases are built by GitHub Actions: pushing a `v*` tag (or running the
+Release workflow) builds the universal app on a Mac runner and publishes
+the DMG and ZIP to the Releases page.
 
 ## Use with iPhone
 
@@ -79,6 +94,7 @@ full screen, Command+T always on top, Command+R rotate, Command+Shift+M mute.
 - `Sources/main.swift` - the whole app, plain Swift, no extra packages.
 - `Info.plist` - app name and the Camera/Microphone permission messages.
 - `icon.svg` - app icon. The build file turns it into the Mac app icon.
-- `Build-CableMirror.command` - one-click build and install.
+- `Build-CableMirror.command` - one-click build and install from source.
+- `scripts/build-app.sh` and `scripts/package-release.sh` - build the universal app and DMG used by GitHub Actions releases.
 
 Nothing is recorded, nothing is uploaded, and no account is needed.
